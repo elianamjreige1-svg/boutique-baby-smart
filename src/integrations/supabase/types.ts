@@ -21,6 +21,7 @@ export type Database = {
           description: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -37,16 +38,20 @@ export type Database = {
       }
       accounting_settings: {
         Row: {
+          balance_adjustment: number
           id: number
           income_adjustment: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          balance_adjustment?: number
           id?: number
           income_adjustment?: number
           updated_at?: string
         }
         Update: {
+          balance_adjustment?: number
           id?: number
           income_adjustment?: number
           updated_at?: string
@@ -59,6 +64,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -77,6 +83,7 @@ export type Database = {
           order_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           order_id: string
@@ -107,6 +114,7 @@ export type Database = {
           quantity: number
           size: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           order_id: string
@@ -158,6 +166,7 @@ export type Database = {
           status: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           address: string
           city: string
@@ -195,6 +204,7 @@ export type Database = {
           original_price: number
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           original_price: number
           product_id: string
@@ -227,10 +237,11 @@ export type Database = {
           name: string
           position: number
           price: number
-          size_stock: Json
+          size_stock: NonNullable<Json>
           sizes: string[]
           stock: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           age_group?: string
@@ -244,7 +255,7 @@ export type Database = {
           name: string
           position?: number
           price?: number
-          size_stock?: Json
+          size_stock?: NonNullable<Json>
           sizes?: string[]
           stock?: number
         }
@@ -261,7 +272,7 @@ export type Database = {
           name?: string
           position?: number
           price?: number
-          size_stock?: Json
+          size_stock?: NonNullable<Json>
           sizes?: string[]
           stock?: number
         }
@@ -281,6 +292,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           delivery_fee?: number
           id?: number
@@ -299,6 +311,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -317,7 +330,7 @@ export type Database = {
     }
     Functions: {
       check_stock: { Args: { _items: Json }; Returns: Json }
-      has_admin: { Args: never; Returns: boolean }
+      has_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -329,6 +342,7 @@ export type Database = {
         Args: { _original_price?: number; _product: Json; _product_id?: string }
         Returns: string
       }
+      set_balance_total: { Args: { _total: number }; Returns: undefined }
       set_income_total: { Args: { _total: number }; Returns: undefined }
     }
     Enums: {

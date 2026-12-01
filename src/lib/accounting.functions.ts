@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { incomeAmount, sumAmounts, totalIncome } from "./accounting";
+import { incomeAmount, sumAmounts, totalBalance, totalIncome } from "./accounting";
 
 const amount = z.number().finite().min(0).max(9999999999.99)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001, "Use at most two decimal places");
+const balanceAmount = z.number().finite().min(-9999999999.99).max(9999999999.99)
   .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001, "Use at most two decimal places");
 
 export const accountingQueryKey = ["admin-accounting"];
@@ -16,13 +18,16 @@ export const getAccounting = createServerFn({ method: "POST" })
     if (role.error || !role.data) throw new Error("Admin access required");
     const [orders, settings, expenses] = await Promise.all([
       supabase.from("orders").select("id, customer_name, total, status, created_at, confirmed_at, picked_up_at").in("status", ["confirmed", "shipped", "picked-up"]).order("created_at", { ascending: false }),
-      supabase.from("accounting_settings").select("income_adjustment").eq("id", 1).maybeSingle(),
+      supabase.from("accounting_settings").select("income_adjustment, balance_adjustment").eq("id", 1).maybeSingle(),
       supabase.from("accounting_expenses").select("id, amount, description, created_at").order("created_at", { ascending: false }),
     ]);
     if (orders.error || settings.error || expenses.error) throw new Error("Could not load income and outcomes");
     const income = orders.data.map((order) => ({ ...order, income: incomeAmount(order) }));
     const adjustment = Number(settings.data?.income_adjustment ?? 0);
-    return { income, adjustment, expenses: expenses.data, totalIncome: totalIncome(orders.data, adjustment), totalExpenses: sumAmounts(expenses.data.map((row) => Number(row.amount))) };
+    const incomeTotal = totalIncome(orders.data, adjustment);
+    const expenseTotal = sumAmounts(expenses.data.map((row) => Number(row.amount)));
+    const balanceAdjustment = Number(settings.data?.balance_adjustment ?? 0);
+    return { income, adjustment, expenses: expenses.data, totalIncome: incomeTotal, totalExpenses: expenseTotal, balance: totalBalance(incomeTotal, expenseTotal, balanceAdjustment) };
   });
 
 export const saveIncome = createServerFn({ method: "POST" })
@@ -34,6 +39,18 @@ export const saveIncome = createServerFn({ method: "POST" })
     if (role.error || !role.data) throw new Error("Admin access required");
     const result = await supabase.rpc("set_income_total", { _total: data.amount });
     if (result.error) throw new Error("Could not save income");
+    return { success: true };
+  });
+
+export const saveBalance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ amount: balanceAmount }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { supabase, userId } = context;
+    const role = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+    if (role.error || !role.data) throw new Error("Admin access required");
+    const result = await supabase.rpc("set_balance_total", { _total: data.amount });
+    if (result.error) throw new Error("Could not save balance");
     return { success: true };
   });
 

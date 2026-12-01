@@ -13,3 +13,8 @@
 - [ ] Add private overall income adjustment and expenses, with picked-up order status.
 - [ ] Add In/Out navigation, totals, overall income editing and expense editing/deletion.
 - [ ] Test status-based income and verify the signed-in flow and privacy.
+
+# Editable balance
+- [x] Save an admin-only overall balance adjustment.
+- [x] Add the Balance tab with an editable current balance.
+- [x] Test automatic income/outcome updates and the signed-in flow.

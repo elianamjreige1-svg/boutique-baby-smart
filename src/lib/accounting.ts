@@ -19,3 +19,7 @@ export function sumAmounts(amounts: number[]) {
 export function totalIncome(orders: { status: string; total: number }[], adjustment = 0) {
   return sumAmounts([...orders.map(incomeAmount), adjustment]);
 }
+
+export function totalBalance(income: number, expenses: number, adjustment = 0) {
+  return sumAmounts([income, -expenses, adjustment]);
+}

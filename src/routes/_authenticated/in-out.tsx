@@ -4,7 +4,7 @@ import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-
 import { useState } from "react";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { getAccounting, saveIncome, saveExpense, deleteExpense, accountingQueryKey } from "@/lib/accounting.functions";
+import { getAccounting, saveIncome, saveBalance, saveExpense, deleteExpense, accountingQueryKey } from "@/lib/accounting.functions";
 import { money } from "@/lib/cart";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/in-out")({
   component: Accounting,
 });
 
-type Editor = { kind: "income"; amount: string } | { kind: "expense"; id?: string; amount: string; description: string };
+type Editor = { kind: "income"; amount: string } | { kind: "balance"; amount: string } | { kind: "expense"; id?: string; amount: string; description: string };
 
 function Accounting() {
   const { data } = useSuspenseQuery(accountingOptions);
@@ -44,6 +44,7 @@ function Accounting() {
     const net = data.totalIncome - data.totalExpenses;
 
   const saveTotal = useServerFn(saveIncome);
+  const saveCurrentBalance = useServerFn(saveBalance);
   const saveOutcome = useServerFn(saveExpense);
   const removeOutcome = useServerFn(deleteExpense);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -56,16 +57,17 @@ function Accounting() {
     if (!editor || busy) return;
     if (!editor.amount.trim()) { toast.error("Enter an amount"); return; }
     const amount = Number(editor.amount);
-    if (!Number.isFinite(amount) || amount < 0 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001) {
+    if (!Number.isFinite(amount) || (editor.kind !== "balance" && amount < 0) || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001) {
       toast.error("Enter a valid amount with at most two decimal places"); return;
     }
     setBusy(true);
     try {
       if (editor.kind === "income") await saveTotal({ data: { amount } });
+      else if (editor.kind === "balance") await saveCurrentBalance({ data: { amount } });
       else await saveOutcome({ data: { ...(editor.id ? { id: editor.id } : {}), amount, description: editor.description } });
       await refresh();
       setEditor(null);
-      toast.success(editor.kind === "income" ? "Income total saved" : "Outcome saved");
+      toast.success(editor.kind === "income" ? "Income total saved" : editor.kind === "balance" ? "Balance saved" : "Outcome saved");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save"); }
     finally { setBusy(false); }
   };
@@ -93,6 +95,7 @@ function Accounting() {
               <TabsList>
           <TabsTrigger value="income">Income</TabsTrigger>
           <TabsTrigger value="outcomes">Outcomes</TabsTrigger>
+          <TabsTrigger value="balance">Balance</TabsTrigger>
         </TabsList>
         <span className={`text-xl font-bold ${net >= 0 ? "text-green-600" : "text-red-600"}`}>
           {net >= 0 ? `+${money(net)}` : `-${money(Math.abs(net))}`}
@@ -132,11 +135,22 @@ function Accounting() {
         </div>
         {!data.expenses.length && <p className="py-8 text-center text-muted-foreground">No outcomes yet.</p>}
       </TabsContent>
+      <TabsContent value="balance">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border py-6">
+          <div>
+            <p className="text-sm text-muted-foreground">Your current balance is</p>
+            <p className={`mt-1 text-3xl font-semibold ${data.balance >= 0 ? "text-green-600" : "text-red-600"}`} data-testid="current-balance">
+              {data.balance >= 0 ? money(data.balance) : `-${money(Math.abs(data.balance))}`}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => setEditor({ kind: "balance", amount: String(data.balance) })}><Pencil className="h-4 w-4" />Edit balance</Button>
+        </div>
+      </TabsContent>
     </Tabs>
     <Dialog open={editor !== null} onOpenChange={(open) => { if (!open && !busy) setEditor(null); }}>
-      <DialogContent><DialogHeader><DialogTitle>{editor?.kind === "income" ? "Edit total income" : editor?.id ? "Edit outcome" : "Add outcome"}</DialogTitle></DialogHeader>
+      <DialogContent><DialogHeader><DialogTitle>{editor?.kind === "income" ? "Edit total income" : editor?.kind === "balance" ? "Edit balance" : editor?.id ? "Edit outcome" : "Add outcome"}</DialogTitle></DialogHeader>
         {editor && <form onSubmit={save} className="space-y-4">
-          <div className="space-y-2"><Label htmlFor="accounting-amount">{editor.kind === "income" ? "Total income ($)" : "Outcome value ($)"}</Label><Input autoFocus id="accounting-amount" type="number" min="0" max="9999999999.99" step="0.01" required value={editor.amount} onChange={(e) => setEditor({ ...editor, amount: e.target.value })} /></div>
+          <div className="space-y-2"><Label htmlFor="accounting-amount">{editor.kind === "income" ? "Total income ($)" : editor.kind === "balance" ? "Balance ($)" : "Outcome value ($)"}</Label><Input autoFocus id="accounting-amount" type="number" min={editor.kind === "balance" ? "-9999999999.99" : "0"} max="9999999999.99" step="0.01" required value={editor.amount} onChange={(e) => setEditor({ ...editor, amount: e.target.value })} /></div>
           {editor.kind === "expense" && <div className="space-y-2"><Label htmlFor="outcome-description">Description</Label><Textarea id="outcome-description" required maxLength={500} value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} /></div>}
           <div className="flex justify-end gap-2"><Button variant="outline" type="button" disabled={busy} onClick={() => setEditor(null)}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button></div>
         </form>}

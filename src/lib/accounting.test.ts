@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsAsIncome, incomeAmount, sumAmounts, totalIncome, ORDER_STATUSES } from "./accounting";
+import { countsAsIncome, incomeAmount, sumAmounts, totalBalance, totalIncome, ORDER_STATUSES } from "./accounting";
 
 describe("admin income", () => {
   it("adds the selling total when confirmed, not original product costs", () => {
@@ -41,5 +41,20 @@ describe("admin income", () => {
   });
   it("only eligible statuses qualify", () => {
     expect(countsAsIncome("delivered")).toBe(false);
+  });
+});
+
+describe("admin balance", () => {
+  it("can be edited to an overall balance without changing income or outcomes", () => {
+    expect(totalBalance(1000, 200, -300)).toBe(500);
+  });
+  it("increases by each value added to income", () => {
+    expect(totalBalance(1030, 200, -300)).toBe(530);
+  });
+  it("decreases by each value added to outcomes", () => {
+    expect(totalBalance(1000, 240, -300)).toBe(460);
+  });
+  it("supports a negative edited balance", () => {
+    expect(totalBalance(100, 200, -50)).toBe(-150);
   });
 });
