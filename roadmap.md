@@ -20,6 +20,6 @@
 - [x] Test automatic income/outcome updates and the signed-in flow.
 
 # Product sale pricing
-- [ ] Add optional admin sale prices while keeping confidential costs private.
-- [ ] Display regular/sale prices and charge current sale prices in cart and checkout.
-- [ ] Test pricing rules and verify the admin-to-order flow.
+- [x] Add optional admin sale prices while keeping confidential costs private.
+- [x] Display regular/sale prices and charge current sale prices in cart and checkout.
+- [x] Test pricing rules and verify the admin-to-order flow.
