@@ -237,6 +237,7 @@ export type Database = {
           name: string
           position: number
           price: number
+          sale_price: number | null
           size_stock: NonNullable<Json>
           sizes: string[]
           stock: number
@@ -255,6 +256,7 @@ export type Database = {
           name: string
           position?: number
           price?: number
+          sale_price?: number | null
           size_stock?: NonNullable<Json>
           sizes?: string[]
           stock?: number
@@ -272,6 +274,7 @@ export type Database = {
           name?: string
           position?: number
           price?: number
+          sale_price?: number | null
           size_stock?: NonNullable<Json>
           sizes?: string[]
           stock?: number

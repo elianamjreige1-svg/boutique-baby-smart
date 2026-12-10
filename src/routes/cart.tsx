@@ -6,6 +6,7 @@ import { cartStockProblems, showStockAlert } from "@/lib/stock-alert";
 import { Trash2 } from "lucide-react";
 import { money, useCart } from "@/lib/cart";
 import { Button } from "@/components/ui/button";
+import { ProductPrice } from "@/components/ProductPrice";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { items, update, remove, total } = useCart();
+  const { items, update, remove, total, pricesReady, refreshPrices } = useCart();
   const navigate = useNavigate();
   const [checking, setChecking] = useState(false);
   const cartTracked = useRef(false);
@@ -34,7 +35,8 @@ function CartPage() {
   const goCheckout = async () => {
     setChecking(true);
     try {
-      const problems = await cartStockProblems(items);
+      const current = await refreshPrices();
+      const problems = await cartStockProblems(current.items);
       if (problems.length) showStockAlert(problems);
       else {
         trackPixel("InitiateCheckout", { value: total, currency: "USD", num_items: items.length });
@@ -67,7 +69,7 @@ function CartPage() {
     <p className="break-words">{i.size}</p>
   </div>
 )}
-                  <p className="text-sm text-primary">{money(i.price)}</p>
+                  <p className="text-sm text-primary"><ProductPrice product={{ price: i.regularPrice ?? i.price, sale_price: i.price }} /></p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="icon" onClick={() => update(i.productId, i.size, i.quantity - 1)}>−</Button>
@@ -82,7 +84,7 @@ function CartPage() {
           </ul>
           <div className="mt-6 flex items-center justify-between">
             <p className="text-xl">Total: <span className="font-semibold">{money(total)}</span></p>
-            <Button size="lg" className="rounded-full" disabled={checking} onClick={goCheckout}>{checking ? "Checking…" : "Checkout"}</Button>
+            <Button size="lg" className="rounded-full" disabled={checking || !pricesReady} onClick={goCheckout}>{checking ? "Checking…" : "Checkout"}</Button>
           </div>
         </>
       )}

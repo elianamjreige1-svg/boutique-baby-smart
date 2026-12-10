@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { availableFor } from "@/lib/stock";
+import { sellingPrice } from "@/lib/product-price";
 
 const schema = z.object({
   customer_name: z.string().trim().min(2).max(100),
@@ -28,7 +29,7 @@ export const placeOrder = createServerFn({ method: "POST" })
     const ids = [...new Set(data.items.map((i) => i.productId))];
     const { data: products, error } = await supabaseAdmin
       .from("products")
-      .select("id, name, price, stock, active, size_stock")
+      .select("id, name, price, sale_price, stock, active, size_stock")
       .in("id", ids);
     if (error) throw new Error("Could not load products");
 
@@ -42,7 +43,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       const available = availableFor(p, i.size);
       if ((wanted.get(`${i.productId}|${i.size ?? ""}`) ?? 0) > available)
         throw new Error(available === 0 ? `${p.name}${i.size ? ` (${i.size})` : ""} is sold out` : `${p.name}${i.size ? ` (${i.size})` : ""}: only ${available} items available`);
-      return { product_id: p.id, product_name: p.name, size: i.size, price: Number(p.price), quantity: i.quantity };
+      return { product_id: p.id, product_name: p.name, size: i.size, price: sellingPrice(p), quantity: i.quantity };
     });
     const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
 
@@ -67,7 +68,8 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (iErr) throw new Error("Could not save order items");
 
     for (const l of lines) {
-      const p = products!.find((x) => x.id === l.product_id)!;
+      const p = products?.find((x) => x.id === l.product_id);
+      if (!p) throw new Error("Product not found");
       const ss = { ...((p.size_stock ?? {}) as Record<string, number>) };
       if (l.size && l.size in ss) ss[l.size] = Math.max(0, (Number(ss[l.size]) || 0) - l.quantity);
       const stock = Math.max(0, p.stock - l.quantity);

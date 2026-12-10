@@ -29,7 +29,7 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function Checkout() {
-  const { items, total, clear } = useCart();
+  const { items, total, clear, pricesReady, refreshPrices } = useCart();
   const place = useServerFn(placeOrder);
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -58,15 +58,20 @@ function Checkout() {
     }
     setBusy(true);
     try {
-      const problems = await cartStockProblems(items);
+      const current = await refreshPrices();
+      if (current.total !== total) {
+        toast.info("Prices have changed. Please review your updated total before placing your order.");
+        return;
+      }
+      const problems = await cartStockProblems(current.items);
       if (problems.length) {
         showStockAlert(problems);
         return;
       }
       const res = await place({
-        data: { ...f, items: items.map((i) => ({ productId: i.productId, size: i.size, quantity: i.quantity })) },
+        data: { ...f, items: current.items.map((i) => ({ productId: i.productId, size: i.size, quantity: i.quantity })) },
       });
-      sessionStorage.setItem("ck_purchase", JSON.stringify({ id: res.id, value: grand }));
+      sessionStorage.setItem("ck_purchase", JSON.stringify({ id: res.id, value: res.total + (res.total >= 100 ? 0 : rawFee) }));
       clear();
       navigate({ to: "/order-success", search: { id: res.id } });
     } catch (err) {
@@ -104,7 +109,7 @@ function Checkout() {
             <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 1-4 working days.</p>
           </div>
         </div>
-        <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy}>
+        <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy || !pricesReady}>
           {busy ? "Placing order…" : `Place order · ${money(grand)}`}
         </Button>
       </form>

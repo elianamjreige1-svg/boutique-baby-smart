@@ -92,6 +92,13 @@
       "when": 1796149990251,
       "tag": "0012_editable_accounting_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796901638628,
+      "tag": "0013_product_sale_prices",
+      "breakpoints": true
     }
   ]
 }

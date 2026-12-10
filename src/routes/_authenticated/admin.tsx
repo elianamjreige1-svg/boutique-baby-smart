@@ -20,6 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { originalPriceError } from "@/lib/original-price";
+import { salePriceError } from "@/lib/product-price";
+import { ProductPrice } from "@/components/ProductPrice";
 import { ORDER_STATUSES } from "@/lib/accounting";
 import { accountingQueryKey } from "@/lib/accounting.functions";
 
@@ -120,6 +122,7 @@ const emptyProduct = {
   name: "",
   description: "",
   price: "",
+  sale_price: "",
   original_price: "",
   image_url: "",
   images: [] as string[],
@@ -375,6 +378,7 @@ function Products() {
       name: p.name,
       description: p.description,
       price: String(p.price),
+      sale_price: p.sale_price == null ? "" : String(p.sale_price),
       original_price: originalPriceFor(p.id) === undefined ? "" : String(originalPriceFor(p.id)),
       image_url: p.image_url ?? "",
       images: allPhotos(p),
@@ -475,6 +479,11 @@ function Products() {
       toast.error(priceError);
       return;
     }
+    const saleError = salePriceError(f.sale_price, f.price);
+    if (saleError) {
+      toast.error(saleError);
+      return;
+    }
     if (!f.category_id) {
       toast.error("Please select a category");
       return;
@@ -497,6 +506,7 @@ function Products() {
       name: f.name.trim(),
       description: f.description,
       price: Number(f.price) || 0,
+      sale_price: f.sale_price.trim() ? Number(f.sale_price) : null,
       image_url: main,
       images: main ? [main, ...f.images.filter((u) => u !== main)] : [],
       category_id: f.category_id || null,
@@ -583,7 +593,7 @@ const isAllAges = f.ages.includes("All ages");
   </div>
 </td>
 
-                  <td className="p-3 pr-6">{money(Number(p.price))}</td>
+                  <td className="p-3 pr-6"><ProductPrice product={p} /></td>
                   <td className="min-w-[140px] p-3 pl-6 align-top">
                     <div className="font-semibold whitespace-nowrap">Total: {p.stock}</div>
                     {p.sizes.length > 0 && (
@@ -632,7 +642,7 @@ const isAllAges = f.ages.includes("All ages");
               <Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label>Price ($)</Label>
+              <Label>Regular price ($)</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -640,6 +650,10 @@ const isAllAges = f.ages.includes("All ages");
                 value={f.price}
                 onChange={(e) => setF({ ...f, price: e.target.value })}
               />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="sale-price">Sale price ($) (optional)</Label>
+              <Input id="sale-price" type="number" step="0.01" min="0" value={f.sale_price} onChange={(e) => setF({ ...f, sale_price: e.target.value })} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="original-price">Original price ($) (optional)</Label>

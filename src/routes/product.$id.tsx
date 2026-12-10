@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { money, useCart } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
+import { sellingPrice } from "@/lib/product-price";
+import { ProductPrice } from "@/components/ProductPrice";
 import { availableFor, checkStock } from "@/lib/stock";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
@@ -35,7 +37,7 @@ function ProductPage() {
     queryFn: async () => (await supabase.from("products").select("*").eq("id", id).maybeSingle()).data,
   });
   useEffect(() => {
-    if (p) trackPixel("ViewContent", { content_ids: [p.id], content_name: p.name, content_type: "product", value: Number(p.price), currency: "USD" });
+    if (p) trackPixel("ViewContent", { content_ids: [p.id], content_name: p.name, content_type: "product", value: sellingPrice(p), currency: "USD" });
   }, [p?.id]);
 
   if (isLoading) return <p className="p-12 text-center text-muted-foreground">Loading…</p>;
@@ -56,7 +58,7 @@ function ProductPage() {
         <p className="text-sm text-muted-foreground">
           {p.gender === "unisex" ? "Unisex" : p.gender === "boy" ? "For boys" : "For girls"}
         </p>
-        <p className="text-2xl font-semibold text-primary">{money(Number(p.price))}</p>
+        <p className="text-2xl font-semibold text-primary"><ProductPrice product={p} /></p>
         <p className="text-muted-foreground">{p.description}</p>
         {needsSize && (
           <div>
@@ -110,7 +112,7 @@ function ProductPage() {
                 toast.error(left === 0 ? (inCart ? `Only ${available} items available, all already in your cart` : "Sold out") : `Only ${left} items available`);
                 return;
               }
-              add({ productId: p.id, name: p.name, price: Number(p.price), image: p.image_url, size: selectedSize, quantity: qty });
+              add({ productId: p.id, name: p.name, price: sellingPrice(p), regularPrice: Number(p.price), image: p.image_url, size: selectedSize, quantity: qty });
               toast.success("Added to cart");
             } catch {
               toast.error("Could not check stock, please try again");

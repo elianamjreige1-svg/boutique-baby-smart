@@ -7,7 +7,7 @@ import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSens
 import { SortableContext, rectSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { supabase } from "@/integrations/supabase/client";
-import { money } from "@/lib/cart";
+import { ProductPrice } from "@/components/ProductPrice";
 import { useSession } from "@/lib/use-session";
 
 import { matchesAge } from "@/lib/age-filter";
@@ -314,7 +314,7 @@ const setAge = (newAge: string | null) => {
                 <p className="text-xs text-muted-foreground">
                   {p.gender === "unisex" ? "Unisex" : p.gender === "boy" ? "Boy" : "Girl"}
                 </p>
-                <p className="text-sm font-semibold text-primary">{money(Number(p.price))}</p>
+                <p className="text-sm font-semibold text-primary"><ProductPrice product={p} /></p>
               </Link>
               </SortableItem>
             );
