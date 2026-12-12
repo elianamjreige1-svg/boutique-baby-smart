@@ -71,7 +71,7 @@ const GENDERS = [
   { value: "boy", label: "Boy" },
   { value: "girl", label: "Girl" },
 ];
-const AGE_GROUPS = ["6-9M", "9-12M", "12-18M", "18-24M", "2-4Y", "4-6Y", "6-8Y", "8-10Y"];
+const AGE_GROUPS = ["6-12M", "12-24M", "2-4Y", "4-6Y", "6-8Y", "8-12Y", "12-16Y"];
 
 function Shop() {
   const search = Route.useSearch();
