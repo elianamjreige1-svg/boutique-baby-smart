@@ -333,6 +333,10 @@ export type Database = {
     }
     Functions: {
       check_stock: { Args: { _items: Json }; Returns: Json }
+      get_total_stock_value: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {

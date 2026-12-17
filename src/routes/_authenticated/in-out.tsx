@@ -145,6 +145,11 @@ function Accounting() {
           </div>
           <Button variant="outline" onClick={() => setEditor({ kind: "balance", amount: String(data.balance) })}><Pencil className="h-4 w-4" />Edit balance</Button>
         </div>
+        <div className="border-b border-border py-6">
+          <p className="text-sm text-muted-foreground">Total Stock Value</p>
+          <p className="mt-1 text-3xl font-semibold" data-testid="total-stock-value">{money(data.totalStockValue)}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Remaining quantities × original prices. Products without an original price count as $0.</p>
+        </div>
       </TabsContent>
     </Tabs>
     <Dialog open={editor !== null} onOpenChange={(open) => { if (!open && !busy) setEditor(null); }}>

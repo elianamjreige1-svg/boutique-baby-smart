@@ -19,6 +19,11 @@
 - [x] Add the Balance tab with an editable current balance.
 - [x] Test automatic income/outcome updates and the signed-in flow.
 
+# Total Stock Value
+- [x] Add an admin-only database aggregate using remaining stock and confidential original prices.
+- [x] Show Total Stock Value beside the editable balance.
+- [x] Verify the displayed total, automatic stock updates and shopper privacy.
+
 # Product sale pricing
 - [x] Add optional admin sale prices while keeping confidential costs private.
 - [x] Display regular/sale prices and charge current sale prices in cart and checkout.
