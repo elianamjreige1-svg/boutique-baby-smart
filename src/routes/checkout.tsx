@@ -107,23 +107,38 @@ function Checkout() {
           <Label htmlFor="notes">Notes (optional)</Label>
           <Textarea id="notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
         </div>
-        <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={busy || !fees}>
-          <legend className="px-1 text-sm font-semibold">Delivery option</legend>
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
-            <span className="flex items-center gap-2"><input type="radio" name="delivery_type" value="normal" checked={deliveryType === "normal"} onChange={() => setDeliveryType("normal")} />Normal delivery</span>
-            <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "normal", fees) === 0 ? "Free" : money(deliveryFee(total, "normal", fees))) : "Loading…"}</span>
-          </label>
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
-            <span className="flex items-center gap-2"><input type="radio" name="delivery_type" value="fast" checked={deliveryType === "fast"} onChange={() => setDeliveryType("fast")} />Fast delivery</span>
-            <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "fast", fees) === 0 ? "Free" : money(deliveryFee(total, "fast", fees))) : "Loading…"}</span>
-          </label>
-        </fieldset>
+       <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={busy || !fees}>
+  <legend className="px-1 text-sm font-semibold">Delivery option</legend>
+  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+    <div className="flex items-start gap-2">
+      <input type="radio" name="delivery_type" value="normal" checked={deliveryType === "normal"} onChange={() => setDeliveryType("normal")} className="mt-1" />
+      <div>
+        <p className="font-medium leading-none">Normal delivery</p>
+        <p className="mt-1 text-xs text-muted-foreground">3 to 5 days</p>
+      </div>
+    </div>
+    <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "normal", fees) === 0 ? "Free" : money(deliveryFee(total, "normal", fees))) : "Loading…"}</span>
+  </label>
+
+  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+    <div className="flex items-start gap-2">
+      <input type="radio" name="delivery_type" value="fast" checked={deliveryType === "fast"} onChange={() => setDeliveryType("fast")} className="mt-1" />
+      <div>
+        <p className="font-medium leading-none">Fast delivery</p>
+        <p className="mt-1 text-xs text-muted-foreground">24 to 48 hours</p>
+      </div>
+    </div>
+    <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "fast", fees) === 0 ? "Free" : money(deliveryFee(total, "fast", fees))) : "Loading…"}</span>
+  </label>
+</fieldset>
+
         {feesError && <p role="alert" className="text-sm text-destructive">Could not load delivery fees. <button type="button" className="underline" onClick={() => refreshFees()}>Retry</button></p>}
         <div className="flex items-center gap-3 rounded-2xl border border-primary bg-accent p-4">
           <Banknote className="h-6 w-6 text-primary" />
           <div>
             <p className="font-semibold">Cash on delivery</p>
-            {deliveryType === "normal" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 1-4 working days.</p>}
+           {deliveryType === "normal" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 3 to 5 days.</p>}
+
             {deliveryType === "fast" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery within 24 to 48 hours.</p>}
           </div>
         </div>
