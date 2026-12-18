@@ -35,7 +35,7 @@ function Success() {
         Your order is placed, and you'll pay in cash on delivery.
       </p>
       <p className="mt-3 text-sm text-muted-foreground">
-        {delivery === "fast" ? "Your order will be delivered within 24 to 48 hours." : "You will receive your order within 1 to 4 working days."}
+        {delivery === "fast" ? "Your order will be delivered within 24 to 48 hours." : "You will receive your order within 3 to 5 working days."}
       </p>
 
       
