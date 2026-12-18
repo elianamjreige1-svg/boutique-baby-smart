@@ -13,8 +13,12 @@ describe("delivery choices", () => {
   it("charges the initial fast fee", () => {
     expect(deliveryFee(25, "fast", fees)).toBe(6.6);
   });
-  it("charges fast delivery even when normal delivery is free", () => {
-    expect(deliveryFee(100, "fast", fees)).toBe(6.6);
+  it("makes fast delivery free at $100", () => {
+    expect(deliveryFee(100, "fast", fees)).toBe(0);
+    expect(deliveryFee(125, "fast", fees)).toBe(0);
+  });
+  it("still charges fast delivery below $100", () => {
+    expect(deliveryFee(99.99, "fast", fees)).toBe(6.6);
   });
   it("uses the edited fast delivery fee", () => {
     expect(deliveryFee(25, "fast", { normal: 4, fast: 7.5 })).toBe(7.5);

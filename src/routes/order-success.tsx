@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { trackPixel } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/order-success")({
-  validateSearch: z.object({ id: z.string().optional() }),
+  validateSearch: z.object({ id: z.string().optional(), delivery: z.string().optional() }),
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/order-success")({
 });
 
 function Success() {
-  const { id } = Route.useSearch();
+  const { id, delivery } = Route.useSearch();
   useEffect(() => {
     const raw = sessionStorage.getItem("ck_purchase");
     if (!raw) return;
@@ -35,7 +35,7 @@ function Success() {
         Your order is placed, and you'll pay in cash on delivery.
       </p>
       <p className="mt-3 text-sm text-muted-foreground">
-       You will receive your order within 1 to 4 working days.
+        {delivery === "fast" ? "Your order will be delivered within 24 to 48 hours." : "You will receive your order within 1 to 4 working days."}
       </p>
 
       

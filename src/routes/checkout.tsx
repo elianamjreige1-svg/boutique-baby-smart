@@ -77,7 +77,7 @@ function Checkout() {
       });
       sessionStorage.setItem("ck_purchase", JSON.stringify({ id: res.id, value: res.totalToPay }));
       clear();
-      navigate({ to: "/order-success", search: { id: res.id } });
+      navigate({ to: "/order-success", search: { id: res.id, delivery: deliveryType } });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.startsWith("Delivery fees have changed")) await refreshFees();
@@ -115,7 +115,7 @@ function Checkout() {
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
             <span className="flex items-center gap-2"><input type="radio" name="delivery_type" value="fast" checked={deliveryType === "fast"} onChange={() => setDeliveryType("fast")} />Fast delivery</span>
-            <span className="shrink-0 text-sm">{fees ? money(deliveryFee(total, "fast", fees)) : "Loading…"}</span>
+            <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "fast", fees) === 0 ? "Free" : money(deliveryFee(total, "fast", fees))) : "Loading…"}</span>
           </label>
         </fieldset>
         {feesError && <p role="alert" className="text-sm text-destructive">Could not load delivery fees. <button type="button" className="underline" onClick={() => refreshFees()}>Retry</button></p>}
@@ -124,6 +124,7 @@ function Checkout() {
           <div>
             <p className="font-semibold">Cash on delivery</p>
             {deliveryType === "normal" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 1-4 working days.</p>}
+            {deliveryType === "fast" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery within 24 to 48 hours.</p>}
           </div>
         </div>
         <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy || !pricesReady || !fees || feesFetching || !!feesError}>
