@@ -157,6 +157,8 @@ export type Database = {
           confirmed_at: string | null
           created_at: string
           customer_name: string
+          delivery_fee: number | null
+          delivery_type: string
           id: string
           notes: string
           payment_method: string
@@ -173,6 +175,8 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           customer_name: string
+          delivery_fee?: number | null
+          delivery_type?: string
           id?: string
           notes?: string
           payment_method?: string
@@ -188,6 +192,8 @@ export type Database = {
           confirmed_at?: string | null
           created_at?: string
           customer_name?: string
+          delivery_fee?: number | null
+          delivery_type?: string
           id?: string
           notes?: string
           payment_method?: string
@@ -292,17 +298,20 @@ export type Database = {
       store_settings: {
         Row: {
           delivery_fee: number
+          fast_delivery_fee: number
           id: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           delivery_fee?: number
+          fast_delivery_fee?: number
           id?: number
           updated_at?: string
         }
         Update: {
           delivery_fee?: number
+          fast_delivery_fee?: number
           id?: number
           updated_at?: string
         }

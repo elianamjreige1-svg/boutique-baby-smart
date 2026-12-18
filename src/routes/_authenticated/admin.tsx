@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useSession } from "@/lib/use-session";
 import { money } from "@/lib/cart";
-import { useDeliveryFee } from "@/lib/delivery";
+import { useDeliveryFees } from "@/lib/delivery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1098,6 +1098,10 @@ function Orders() {
           <p className="mt-2 font-semibold break-words">{o.customer_name}</p>
           <p className="text-sm text-muted-foreground break-words">{o.phone} · {o.address}, {o.city}</p>
           <p className="text-xs text-muted-foreground">Cash on delivery</p>
+          <p className={cn("mt-1 inline-block rounded-full border px-3 py-1 text-xs", o.delivery_type === "fast" ? "border-primary bg-accent font-semibold text-primary" : "border-border text-muted-foreground")}>
+            {o.delivery_type === "fast" ? "⚡ Fast delivery" : "Normal delivery"}
+            {o.delivery_fee != null && ` · ${money(Number(o.delivery_fee))}`}
+          </p>
           {o.notes && <p className="text-sm italic break-words">“{o.notes}”</p>}
           <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
             <li>Pending: {new Date(o.created_at).toLocaleString()}</li>
@@ -1140,26 +1144,33 @@ function Orders() {
 /* ---------------- Delivery ---------------- */
 function Delivery() {
   const qc = useQueryClient();
-  const { data: fee } = useDeliveryFee();
+  const { data: fees, error: feesError, isFetching } = useDeliveryFees();
   const [val, setVal] = useState<string | null>(null);
-  const shown = val ?? (fee == null ? "" : String(fee));
+  const [fastVal, setFastVal] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const shown = val ?? (fees == null ? "" : String(fees.normal));
+  const fastShown = fastVal ?? (fees == null ? "" : String(fees.fast));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = Number(shown);
-    if (!Number.isFinite(n) || n < 0) {
+    const fast = Number(fastShown);
+    if (!shown.trim() || !fastShown.trim() || !Number.isFinite(n) || n < 0 || !Number.isFinite(fast) || fast < 0) {
       toast.error("Enter a valid amount");
       return;
     }
+    setSaving(true);
     const { error } = await supabase
       .from("store_settings")
-      .upsert({ id: 1, delivery_fee: n, updated_at: new Date().toISOString() });
+      .upsert({ id: 1, delivery_fee: n, fast_delivery_fee: fast, updated_at: new Date().toISOString() });
+    setSaving(false);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success("Delivery fee saved");
+    toast.success("Delivery fees saved");
     setVal(null);
+    setFastVal(null);
     qc.invalidateQueries({ queryKey: ["delivery-fee"] });
   };
 
@@ -1167,10 +1178,13 @@ function Delivery() {
     <form onSubmit={save} className="mt-4 max-w-md space-y-3 rounded-2xl border border-border bg-card p-5">
       <Label htmlFor="fee">Delivery fee ($)</Label>
       <Input id="fee" type="number" step="0.01" min="0" value={shown} onChange={(e) => setVal(e.target.value)} />
+      <Label htmlFor="fast-fee">Fast delivery fee ($)</Label>
+      <Input id="fast-fee" type="number" step="0.01" min="0" value={fastShown} onChange={(e) => setFastVal(e.target.value)} />
+      {feesError && <p role="alert" className="text-sm text-destructive">Could not load delivery fees. Please reload this page.</p>}
       <p className="text-xs text-muted-foreground">
         Added to the customer's total at checkout. Order totals here stay without it.
       </p>
-      <Button type="submit" className="rounded-full">Save</Button>
+      <Button type="submit" className="rounded-full" disabled={saving || !fees || isFetching || !!feesError}>{saving ? "Saving…" : "Save"}</Button>
     </form>
   );
 }

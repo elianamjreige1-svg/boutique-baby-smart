@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { availableFor } from "@/lib/stock";
 import { sellingPrice } from "@/lib/product-price";
+import { deliveryFee } from "@/lib/delivery-price";
 
 const schema = z.object({
   customer_name: z.string().trim().min(2).max(100),
@@ -9,6 +10,8 @@ const schema = z.object({
   address: z.string().trim().min(5).max(300),
   city: z.string().trim().min(2).max(100),
   notes: z.string().trim().max(500).default(""),
+  delivery_type: z.enum(["normal", "fast"]).default("normal"),
+  expected_delivery_fee: z.number().finite().nonnegative().optional(),
   items: z
     .array(
       z.object({
@@ -46,6 +49,14 @@ export const placeOrder = createServerFn({ method: "POST" })
       return { product_id: p.id, product_name: p.name, size: i.size, price: sellingPrice(p), quantity: i.quantity };
     });
     const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
+    const { data: settings, error: settingsError } = await supabaseAdmin
+      .from("store_settings").select("delivery_fee, fast_delivery_fee").eq("id", 1).single();
+    if (settingsError || !settings) throw new Error("Could not check delivery fees, please try again");
+    const fee = deliveryFee(total, data.delivery_type, {
+      normal: Number(settings.delivery_fee), fast: Number(settings.fast_delivery_fee),
+    });
+    if (data.expected_delivery_fee !== undefined && data.expected_delivery_fee !== fee)
+      throw new Error("Delivery fees have changed. Please review your updated total before placing your order.");
 
     const { data: order, error: oErr } = await supabaseAdmin
       .from("orders")
@@ -56,6 +67,8 @@ export const placeOrder = createServerFn({ method: "POST" })
         city: data.city,
         notes: data.notes,
         total,
+        delivery_type: data.delivery_type,
+        delivery_fee: fee,
         payment_method: "cash_on_delivery",
       })
       .select("id")
@@ -77,5 +90,5 @@ export const placeOrder = createServerFn({ method: "POST" })
       p.stock = stock;
       p.size_stock = ss;
     }
-    return { id: order.id, total };
+    return { id: order.id, total, deliveryFee: fee, totalToPay: total + fee };
   });

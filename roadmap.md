@@ -28,3 +28,8 @@
 - [x] Add optional admin sale prices while keeping confidential costs private.
 - [x] Display regular/sale prices and charge current sale prices in cart and checkout.
 - [x] Test pricing rules and verify the admin-to-order flow.
+
+# Fast delivery
+- [x] Store editable fast delivery fees and per-order delivery choice/fee.
+- [x] Add checkout choice and admin settings/order indication.
+- [x] Test fees and accounting exclusion; verify real checkout orders and admin indications. Admin fee-edit submission checked with a mocked write to avoid modifying live settings.

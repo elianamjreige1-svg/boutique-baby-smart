@@ -8,7 +8,9 @@ import { money, useCart } from "@/lib/cart";
 import { placeOrder } from "@/lib/orders.functions";
 import { cartStockProblems, showFormErrors, showStockAlert } from "@/lib/stock-alert";
 import { checkoutFieldErrors } from "@/lib/checkout-validation";
-import { useDeliveryFee } from "@/lib/delivery";
+import { useDeliveryFees } from "@/lib/delivery";
+import { deliveryFee, type DeliveryType } from "@/lib/delivery-price";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,10 +33,12 @@ export const Route = createFileRoute("/checkout")({
 function Checkout() {
   const { items, total, clear, pricesReady, refreshPrices } = useCart();
   const place = useServerFn(placeOrder);
+  const placeMutation = useMutation({ mutationFn: place });
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-   const { data: rawFee = 0 } = useDeliveryFee();
-  const fee = total >= 100 ? 0 : rawFee;
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>("normal");
+  const { data: fees, isFetching: feesFetching, error: feesError, refetch: refreshFees } = useDeliveryFees();
+  const fee = fees ? deliveryFee(total, deliveryType, fees) : 0;
   const grand = total + fee;
 
   const paymentTracked = useRef(false);
@@ -68,14 +72,15 @@ function Checkout() {
         showStockAlert(problems);
         return;
       }
-      const res = await place({
-        data: { ...f, items: current.items.map((i) => ({ productId: i.productId, size: i.size, quantity: i.quantity })) },
+      const res = await placeMutation.mutateAsync({
+        data: { ...f, delivery_type: deliveryType, expected_delivery_fee: fee, items: current.items.map((i) => ({ productId: i.productId, size: i.size, quantity: i.quantity })) },
       });
-      sessionStorage.setItem("ck_purchase", JSON.stringify({ id: res.id, value: res.total + (res.total >= 100 ? 0 : rawFee) }));
+      sessionStorage.setItem("ck_purchase", JSON.stringify({ id: res.id, value: res.totalToPay }));
       clear();
       navigate({ to: "/order-success", search: { id: res.id } });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
+      if (msg.startsWith("Delivery fees have changed")) await refreshFees();
       if (/sold out|items? available/.test(msg)) showStockAlert([msg]);
       else toast.error(msg || "Could not place order. Please check your details.");
     } finally {
@@ -102,14 +107,26 @@ function Checkout() {
           <Label htmlFor="notes">Notes (optional)</Label>
           <Textarea id="notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
         </div>
+        <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={busy || !fees}>
+          <legend className="px-1 text-sm font-semibold">Delivery option</legend>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <span className="flex items-center gap-2"><input type="radio" name="delivery_type" value="normal" checked={deliveryType === "normal"} onChange={() => setDeliveryType("normal")} />Normal delivery</span>
+            <span className="shrink-0 text-sm">{fees ? (deliveryFee(total, "normal", fees) === 0 ? "Free" : money(deliveryFee(total, "normal", fees))) : "Loading…"}</span>
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <span className="flex items-center gap-2"><input type="radio" name="delivery_type" value="fast" checked={deliveryType === "fast"} onChange={() => setDeliveryType("fast")} />Fast delivery</span>
+            <span className="shrink-0 text-sm">{fees ? money(deliveryFee(total, "fast", fees)) : "Loading…"}</span>
+          </label>
+        </fieldset>
+        {feesError && <p role="alert" className="text-sm text-destructive">Could not load delivery fees. <button type="button" className="underline" onClick={() => refreshFees()}>Retry</button></p>}
         <div className="flex items-center gap-3 rounded-2xl border border-primary bg-accent p-4">
           <Banknote className="h-6 w-6 text-primary" />
           <div>
             <p className="font-semibold">Cash on delivery</p>
-            <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 1-4 working days.</p>
+            {deliveryType === "normal" && <p className="text-sm text-muted-foreground">🚚 Estimated delivery in 1-4 working days.</p>}
           </div>
         </div>
-        <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy || !pricesReady}>
+        <Button type="submit" size="lg" className="w-full rounded-full" disabled={busy || !pricesReady || !fees || feesFetching || !!feesError}>
           {busy ? "Placing order…" : `Place order · ${money(grand)}`}
         </Button>
       </form>
@@ -126,8 +143,8 @@ function Checkout() {
         <div className="mt-4 space-y-1 border-t border-border pt-4 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{money(total)}</span></div>
           <div className="flex justify-between">
-    <span>Delivery</span>
-    <span>{total >= 100 ? <span className="font-semibold text-green-600">Free</span> : money(fee)}</span>
+    <span>{deliveryType === "fast" ? "Fast delivery" : "Normal delivery"}</span>
+    <span>{fees ? (fee === 0 ? <span className="font-semibold text-primary">Free</span> : money(fee)) : "Loading…"}</span>
   </div>
 
         </div>
