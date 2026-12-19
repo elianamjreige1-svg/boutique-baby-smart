@@ -1050,10 +1050,12 @@ function Orders() {
           <p className="mt-2 font-semibold break-words">{o.customer_name}</p>
           <p className="text-sm text-muted-foreground break-words">{o.phone} · {o.address}, {o.city}</p>
           <p className="text-xs text-muted-foreground">Cash on delivery</p>
-          <p className={cn("mt-1 inline-block rounded-full border px-3 py-1 text-xs", o.delivery_type === "fast" ? "border-primary bg-accent font-semibold text-primary" : "border-border text-muted-foreground")}>
-            {o.delivery_type === "fast" ? "⚡ Fast delivery" : "Normal delivery"}
-            {o.delivery_fee != null && ` · ${money(Number(o.delivery_fee))}`}
-          </p>
+          {o.delivery_type === "fast" && (
+  <p className="mt-1 inline-block rounded-full border border-primary bg-accent px-3 py-1 text-xs font-semibold text-primary">
+    ⚡ Fast delivery
+  </p>
+)}
+
           {o.notes && <p className="text-sm italic break-words">“{o.notes}”</p>}
           <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
             <li>Pending: {new Date(o.created_at).toLocaleString()}</li>
