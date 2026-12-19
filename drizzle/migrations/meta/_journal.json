@@ -113,6 +113,13 @@
       "when": 1797606961849,
       "tag": "0015_fast_delivery_options",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797672453686,
+      "tag": "0016_atomic_admin_order_editing",
+      "breakpoints": true
     }
   ]
 }

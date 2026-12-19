@@ -164,6 +164,7 @@ export type Database = {
           payment_method: string
           phone: string
           picked_up_at: string | null
+          revision: number
           shipped_at: string | null
           status: string
           total: number
@@ -182,6 +183,7 @@ export type Database = {
           payment_method?: string
           phone: string
           picked_up_at?: string | null
+          revision?: number
           shipped_at?: string | null
           status?: string
           total?: number
@@ -199,6 +201,7 @@ export type Database = {
           payment_method?: string
           phone?: string
           picked_up_at?: string | null
+          revision?: number
           shipped_at?: string | null
           status?: string
           total?: number
@@ -341,7 +344,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_order_stock: {
+        Args: { _new: Json; _old: Json }
+        Returns: undefined
+      }
       check_stock: { Args: { _items: Json }; Returns: Json }
+      edit_admin_order: {
+        Args: {
+          _items: Json
+          _order: Json
+          _order_id: string
+          _revision: number
+        }
+        Returns: Json
+      }
       get_total_stock_value: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -353,6 +369,11 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      place_stock_order: { Args: { _items: Json; _order: Json }; Returns: Json }
+      remove_admin_order: {
+        Args: { _order_id: string; _restore_stock: boolean; _revision: number }
+        Returns: undefined
       }
       save_admin_product: {
         Args: { _original_price?: number; _product: Json; _product_id?: string }

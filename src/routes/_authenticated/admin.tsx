@@ -2,7 +2,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { PHOTO_URL_PREFIX, photoPath } from "@/lib/product-photo";
 import { deleteProductPhotos } from "@/lib/product-photo.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { optimizeImage, formatBytes, blobToDataUrl, type Optimized } from "@/lib/image-optimize";
 import { toast } from "sonner";
@@ -24,6 +24,9 @@ import { salePriceError } from "@/lib/product-price";
 import { ProductPrice } from "@/components/ProductPrice";
 import { ORDER_STATUSES } from "@/lib/accounting";
 import { accountingQueryKey } from "@/lib/accounting.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { removeOrder } from "@/lib/order-edit.functions";
+import { OrderEditor, type EditableOrder } from "@/components/OrderEditor";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -916,6 +919,13 @@ function Categories() {
 /* ---------------- Orders ---------------- */
 function Orders() {
   const qc = useQueryClient();
+  const [editing, setEditing] = useState<EditableOrder | null>(null);
+  const remove = useServerFn(removeOrder);
+  const removal = useMutation({ mutationFn: (input: { data: { id: string; revision: number; restoreStock: boolean } }) => remove(input), onSuccess: (_result, variables) => {
+    toast.success(variables.data.restoreStock ? "Order cancelled and stock restored" : "Order deleted");
+    for (const key of ["admin-orders", "admin-products", "products", "product", "cart-prices", "order-edit-products", "order-edit-existing-products"]) qc.invalidateQueries({ queryKey: [key] });
+    qc.invalidateQueries({ queryKey: accountingQueryKey });
+  }, onError: (error) => toast.error(error instanceof Error ? error.message : "Could not remove order") });
   const { data: orders = [] } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () =>
@@ -967,80 +977,18 @@ function Orders() {
     refresh();
   };
 
-  const del = async (id: string) => {
+  const del = (o: EditableOrder) => {
     if (!confirm("Delete this order?")) return;
-    const { error } = await supabase.from("orders").delete().eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    refresh();
+    removal.mutate({ data: { id: o.id, revision: o.revision, restoreStock: false } });
+  };
+  const cancelOrder = (o: EditableOrder) => {
+    if (!confirm("Are you sure you want to cancel this order? This will restore product stock and delete the order.")) return;
+    removal.mutate({ data: { id: o.id, revision: o.revision, restoreStock: true } });
   };
 
-//cancel orders
-    const cancelOrder = async (o: (typeof orders)[number]) => {
-    // 1. Guard against shipped orders
-    if (o.status === "shipped" || o.status === "picked-up") {
-      toast.error("Shipped or picked-up orders cannot be cancelled.");
-      return;
-    }
-
-    // 2. Confirmation prompt
-    if (!confirm("Are you sure you want to cancel this order? This will restore product stock and delete the order.")) {
-      return;
-    }
-
-    try {
-      // 3. Fetch products to restore stock
-      const productIds = [...new Set(o.order_items.map((i) => i.product_id).filter((x): x is string => !!x))];
-      if (productIds.length > 0) {
-        const { data: products, error: pErr } = await supabase
-          .from("products")
-          .select("id, stock, size_stock")
-          .in("id", productIds);
-
-        if (pErr) throw new Error("Failed to load products for stock restoration");
-
-        // 4. Restore base stock and size_stock
-        for (const item of o.order_items) {
-          const product = products?.find((p) => p.id === item.product_id);
-          if (!product) continue;
-
-          const updatedStock = product.stock + item.quantity;
-          const ss = { ...((product.size_stock ?? {}) as Record<string, number>) };
-
-          if (item.size && item.size in ss) {
-            ss[item.size] = (Number(ss[item.size]) || 0) + item.quantity;
-          }
-
-          product.stock = updatedStock;
-          product.size_stock = ss;
-
-          const { error: upErr } = await supabase
-            .from("products")
-            .update({ stock: updatedStock, size_stock: ss })
-            .eq("id", product.id);
-
-          if (upErr) throw new Error("Failed to restore stock");
-        }
-      }
-
-      // 5. Delete order (order_items delete automatically via cascade)
-      const { error: dErr } = await supabase.from("orders").delete().eq("id", o.id);
-      if (dErr) throw dErr;
-
-      toast.success("Order cancelled and stock restored");
-      refresh();
-      qc.invalidateQueries({ queryKey: ["admin-products"] });
-      qc.invalidateQueries({ queryKey: ["products"] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to cancel order");
-    }
-  };
-
-  
   return (
     <div className="mt-4 space-y-4">
+      {editing && <OrderEditor key={editing.id} order={editing} onClose={() => setEditing(null)} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1">
           <SearchBar value={q} onChange={setQ} placeholder="Search orders by name, phone, city, item, status…" />
@@ -1064,12 +1012,15 @@ function Orders() {
     #{o.id.slice(0, 8)}
   </p>
 
+  <div className="flex shrink-0 items-center gap-1">
+  <Button variant="ghost" size="sm" disabled={removal.isPending} onClick={() => setEditing(o)}><Pencil className="h-4 w-4" />Edit</Button>
   {/* Right: Cancel Button */}
   {o.status !== "shipped" && o.status !== "picked-up" && (
     <Button
       variant="ghost"
       size="sm"
       className="text-muted-foreground hover:text-destructive"
+      disabled={removal.isPending}
       onClick={() => cancelOrder(o)}
     >
       Cancel
@@ -1084,12 +1035,13 @@ function Orders() {
       size="icon"
       className="text-muted-foreground hover:text-destructive"
       aria-label="Delete order"
-      onClick={() => del(o.id)}
+      disabled={removal.isPending}
+      onClick={() => del(o)}
     >
       <Trash2 className="h-4 w-4" />
     </Button>
   )}
-
+  </div>
 </div>
 
 

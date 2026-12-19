@@ -15,3 +15,4 @@
 - Derive income from eligible order totals plus an admin-only overall adjustment; editing sets the adjustment atomically, never changing order totals or using confidential product costs.
 - Keep expense records admin-only and access accounting through authenticated, role-checked server functions so shoppers cannot read or mutate finances.
 - Keep optional public sale prices separate from confidential costs; use the shared selling-price calculation for storefront, cart, and server order totals to prevent inconsistent charges.
+- Save order edits, placement and cancellation with transactional inventory RPCs locking products in ID order; use order revisions to reject stale edits so stock and accounting cannot partially diverge.

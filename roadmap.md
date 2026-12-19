@@ -34,3 +34,8 @@
 - [x] Add checkout choice and admin settings/order indication.
 - [x] Test fees and accounting exclusion; verify real checkout orders and admin indications. Admin fee-edit submission checked with a mocked write to avoid modifying live settings.
 - [x] Verify free fast delivery at $100 and the 24–48 hour thank-you message, including after reload; normal delivery timing stays unchanged.
+
+# Full order editing
+- [ ] Save order details, product changes and custom totals atomically with stock checks and stale-edit protection.
+- [ ] Add an admin order editor and refresh every affected stock/accounting view.
+- [ ] Test add/remove/quantity changes, custom totals, failed saves and private access in the running app.
