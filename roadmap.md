@@ -39,3 +39,7 @@
 - [ ] Save order details, product changes and custom totals atomically with stock checks and stale-edit protection.
 - [ ] Add an admin order editor and refresh every affected stock/accounting view.
 - [ ] Test add/remove/quantity changes, custom totals, failed saves and private access in the running app.
+
+# Order editor layout
+- [x] Match the product editor width and prevent horizontal scrolling.
+- [x] Verify all fields and actions fit on phone and desktop screens (380–1280px); all 77 tests passed.
