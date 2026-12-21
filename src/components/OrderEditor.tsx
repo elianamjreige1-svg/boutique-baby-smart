@@ -61,8 +61,8 @@ export function OrderEditor({ order, onClose }: { order: EditableOrder; onClose:
     setSelected("");
   };
   return <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
-    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
-      <DialogHeader><DialogTitle>Edit order #{order.id.slice(0, 8)}</DialogTitle><DialogDescription>Save customer details, products and total together. Stock and accounting update automatically.</DialogDescription></DialogHeader>
+    <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogHeader className="pr-10 text-left"><DialogTitle>Edit order #{order.id.slice(0, 8)}</DialogTitle><DialogDescription>Save customer details, products and total together. Stock and accounting update automatically.</DialogDescription></DialogHeader>
       <form className="space-y-5" noValidate onSubmit={(e) => {
         e.preventDefault();
         const parsed = editOrderSchema.safeParse({ id: order.id, revision: order.revision, order: { ...details, total: total.trim() ? Number(total) : NaN }, items: lines.map(({ id, product_id, size, quantity }) => ({ ...(id ? { id } : {}), product_id, size, quantity: Number(quantity) })) });
