@@ -61,9 +61,9 @@ export function OrderEditor({ order, onClose }: { order: EditableOrder; onClose:
     setSelected("");
   };
   return <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
-    <DialogContent className="max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg min-w-0 overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
-      <DialogHeader className="pr-10 text-left"><DialogTitle>Edit order #{order.id.slice(0, 8)}</DialogTitle><DialogDescription>Save customer details, products and total together. Stock and accounting update automatically.</DialogDescription></DialogHeader>
-      <form className="min-w-0 space-y-5" noValidate onSubmit={(e) => {
+    <DialogContent className="flex max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg min-w-0 flex-col overflow-hidden" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogHeader className="shrink-0 pr-10 text-left"><DialogTitle>Edit order <span className="font-sans text-base font-semibold leading-normal tracking-normal">#{order.id.slice(0, 8)}</span></DialogTitle><DialogDescription>Save customer details, products and total together. Stock and accounting update automatically.</DialogDescription></DialogHeader>
+      <form className="min-h-0 min-w-0 space-y-5 overflow-y-auto" noValidate onSubmit={(e) => {
         e.preventDefault();
         const parsed = editOrderSchema.safeParse({ id: order.id, revision: order.revision, order: { ...details, total: total.trim() ? Number(total) : NaN }, items: lines.map(({ id, product_id, size, quantity }) => ({ ...(id ? { id } : {}), product_id, size, quantity: Number(quantity) })) });
         if (!parsed.success) { setErrors(parsed.error.issues.map((issue) => `${issue.path.join(" → ")}: ${issue.message}`)); return; }
